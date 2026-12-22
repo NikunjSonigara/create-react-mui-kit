@@ -59,7 +59,7 @@ npx create-react-mui-kit my-app --pnpm
 
 ## Requirements
 
-- Node.js **18.17+**
+- Node.js **22+** (the generated app's toolchain — Vite 7, pnpm 11, lint-staged — requires it)
 - Network access (to fetch `create-vite` and MUI packages)
 
 ## Development
