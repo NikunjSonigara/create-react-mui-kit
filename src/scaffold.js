@@ -87,6 +87,59 @@ export async function scaffold(config) {
     if (config.husky) {
         await setupHusky(projectPath, config);
     }
+
+    await createInitialCommit(projectPath, config);
+}
+
+// Compose the initial-commit message, describing what the scaffold actually set
+// up (language, UI library, state management, hooks, add-ons) so the project's
+// first commit is self-documenting. The exact lines depend on the chosen config.
+export function initialCommitMessage(config) {
+    const lines = [
+        `- Vite + React (${config.typescript ? "TypeScript" : "JavaScript"})`,
+        "- MUI (Material UI) + Emotion with a starter theme",
+    ];
+
+    if (config.state === "redux") lines.push("- Redux Toolkit state management");
+    else if (config.state === "zustand") lines.push("- Zustand state management");
+
+    if (config.husky) lines.push("- Husky + lint-staged + Prettier pre-commit hooks");
+
+    if (config.addons?.length) lines.push(`- MUI add-ons: ${config.addons.join(", ")}`);
+
+    return (
+        "setup the project with the create-react-mui-kit\n\n" +
+        lines.join("\n") +
+        "\n\n" +
+        "Co-authored-by: Nikunj Sonigara <nikunjsonigara987@gmail.com>"
+    );
+}
+
+// Make an initial commit so the generated project starts from a clean, tracked
+// baseline. Runs last so the whole scaffold (including any .husky/ hook files) is
+// captured. Best-effort: git commit fails if the user has no git identity
+// configured, so we warn and continue rather than abort an otherwise-successful
+// scaffold. --no-verify skips the freshly-installed pre-commit hook so the
+// baseline commit can't be blocked (or slowed) by lint-staged/tsc.
+async function createInitialCommit(projectPath, config) {
+    console.log();
+    console.log(pc.cyan("◆") + " Creating initial commit...");
+    console.log();
+
+    const gitDir = path.join(projectPath, ".git");
+    if (!fs.existsSync(gitDir)) {
+        await run("git", ["init"], { cwd: projectPath });
+    }
+
+    try {
+        await run("git", ["add", "-A"], { cwd: projectPath });
+        await run("git", ["commit", "--no-verify", "-m", initialCommitMessage(config)], { cwd: projectPath });
+    } catch {
+        console.log(
+            pc.yellow("⚠") +
+                " Skipped the initial commit — configure git user.name and user.email, then commit manually."
+        );
+    }
 }
 
 // pnpm 11 defaults strictDepBuilds=true, so a later `pnpm install` in the
@@ -461,9 +514,14 @@ async function setupHusky(projectPath, config) {
     console.log();
 
     const installer = installerFor(config.packageManager, true);
+    // Pin lint-staged to ^16: its latest major (17) requires Node >=22.22.1,
+    // which is above this kit's declared Node floor (>=22.0.0). npm/pnpm/bun
+    // only warn on that engine mismatch and install it anyway, leaving the
+    // pre-commit hook on an unsupported Node; yarn classic aborts outright.
+    // ^16 needs only Node >=20.17, so it works across every supported version.
     await run(
         installer.cmd,
-        [...installer.args, "husky@^8", "lint-staged", "prettier"],
+        [...installer.args, "husky@^8", "lint-staged@^16", "prettier"],
         { cwd: projectPath }
     );
 
@@ -535,7 +593,12 @@ function installerFor(pm, dev = true) {
         case "pnpm":
             return { cmd: "pnpm", args: dev ? ["add", "-D"] : ["add"] };
         case "yarn":
-            return { cmd: "yarn", args: dev ? ["add", "-D"] : ["add"] };
+            // yarn classic (v1) treats an `engines` mismatch on any dependency
+            // (direct or transitive) as a hard error and aborts the install,
+            // whereas npm/pnpm/bun only warn. --ignore-engines aligns yarn with
+            // the others so the scaffold doesn't spuriously fail on a Node range
+            // the kit already declares as supported.
+            return { cmd: "yarn", args: dev ? ["add", "-D", "--ignore-engines"] : ["add", "--ignore-engines"] };
         case "bun":
             return { cmd: "bun", args: dev ? ["add", "-d"] : ["add"] };
         case "npm":

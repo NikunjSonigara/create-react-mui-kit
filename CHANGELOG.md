@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-22
+
+### Added
+
+- **Scaffolded projects now start with an initial git commit.** After setup
+  completes, the generated project is committed (`setup the project with the
+  create-react-mui-kit`) so it begins from a clean, tracked baseline. The
+  commit runs with `--no-verify` so the freshly-installed pre-commit hook can't
+  block it, and is best-effort — if no git identity is configured it is skipped
+  with a warning instead of failing the scaffold.
+
+### Fixed
+
+- **yarn scaffolds no longer abort at the Husky step.** `lint-staged`'s latest
+  major (17) requires Node ≥22.22.1 — above this kit's declared floor
+  (Node ≥22.0.0). npm, pnpm, and bun only warn on that `engines` mismatch and
+  install it anyway, but Yarn Classic treats it as a hard error and aborts the
+  install. `lint-staged` is now pinned to `^16` (needs only Node ≥20.17), so the
+  installed toolchain matches the supported Node range for every package
+  manager — not just yarn. Yarn installs additionally pass `--ignore-engines` so
+  Yarn Classic's strict engine checking can't spuriously abort the scaffold on a
+  Node range the kit already supports.
+
+### Changed
+
+- **Internal refactor:** the Redux, Zustand, MUI theme, and Husky/Prettier file
+  contents were extracted from `scaffold.js` into real, lintable files under
+  `templates/`. The generated output is unchanged apart from `.prettierignore`,
+  which now also ignores `bun.lock`.
+
 ## [0.3.1] - 2026-12-22
 
 ### Fixed
@@ -73,7 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wiring, optional MUI add-ons, optional state management (Redux Toolkit or
   Zustand), and Husky + lint-staged + Prettier setup.
 
-[Unreleased]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.1.1...v0.2.0
