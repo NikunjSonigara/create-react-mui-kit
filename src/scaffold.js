@@ -7,6 +7,14 @@ export async function scaffold(config) {
     const cwd = process.cwd();
     const projectPath = path.resolve(cwd, config.projectName);
 
+    // pnpm 10+/11 defaults strictDepBuilds=true, so unapproved dependency build
+    // scripts (e.g. esbuild pulled in by Vite) abort the install in a
+    // non-interactive run. Downgrade it to a warning for all child pnpm
+    // processes; respect an explicit override if the user already set one.
+    if (config.packageManager === "pnpm" && process.env.pnpm_config_strict_dep_builds === undefined) {
+        process.env.pnpm_config_strict_dep_builds = "false";
+    }
+
     if (fs.existsSync(projectPath) && fs.readdirSync(projectPath).length > 0) {
         throw new Error(`Directory "${config.projectName}" already exists and is not empty.`);
     }
@@ -634,10 +642,10 @@ async function setupHusky(projectPath, config) {
         await run("git", ["init"], { cwd: projectPath });
     }
 
-    const runner = runnerFor(config.packageManager);
-    await run(runner.cmd, [...runner.args, "husky", "install"], {
-        cwd: projectPath,
-    });
+    // Always npx: `yarn dlx` only exists in Yarn Berry (Yarn Classic 1.x fails
+    // with "Command not found"), and husky is already a local devDependency
+    // here, so npx runs the installed binary without fetching anything.
+    await run("npx", ["husky", "install"], { cwd: projectPath });
 
     await run("git", ["config", "core.hooksPath", ".husky"], { cwd: projectPath });
 
@@ -716,19 +724,5 @@ function installerFor(pm, dev = true) {
         case "npm":
         default:
             return { cmd: "npm", args: dev ? ["install", "-D"] : ["install"] };
-    }
-}
-
-function runnerFor(pm) {
-    switch (pm) {
-        case "pnpm":
-            return { cmd: "pnpm", args: ["dlx"] };
-        case "yarn":
-            return { cmd: "yarn", args: ["dlx"] };
-        case "bun":
-            return { cmd: "bunx", args: [] };
-        case "npm":
-        default:
-            return { cmd: "npx", args: [] };
     }
 }
