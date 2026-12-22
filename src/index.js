@@ -82,6 +82,8 @@ ${pc.bold("Options:")}
   --bun                 Use bun
   --no-husky            Skip Husky + lint-staged setup
   --state=<lib>         State management: redux (default), zustand, none
+  --form=<lib>          Form handling: react-hook-form (default), formik, none
+  --validation=<lib>    Schema validation: zod (default), yup, none
   -v, --version         Show version
   -h, --help            Show this help
 

@@ -84,6 +84,8 @@ export async function scaffold(config) {
 
     writeMain(projectPath, config);
 
+    await setupForms(projectPath, config);
+
     if (config.husky) {
         await setupHusky(projectPath, config);
     }
@@ -102,6 +104,12 @@ export function initialCommitMessage(config) {
 
     if (config.state === "redux") lines.push("- Redux Toolkit state management");
     else if (config.state === "zustand") lines.push("- Zustand state management");
+
+    if (config.form === "formik") lines.push("- Formik form handling");
+    else if (config.form === "react-hook-form") lines.push("- React Hook Form form handling");
+
+    if (config.validation === "zod") lines.push("- Zod schema validation");
+    else if (config.validation === "yup") lines.push("- Yup schema validation");
 
     if (config.husky) lines.push("- Husky + lint-staged + Prettier pre-commit hooks");
 
@@ -506,6 +514,41 @@ async function setupZustand(projectPath, config) {
     const ts = config.typescript;
     const ext = ts ? "ts" : "js";
     fs.writeFileSync(path.join(storeDir, `useCounterStore.${ext}`), readTemplate("zustand", `useCounterStore.${ext}`));
+}
+
+// Packages needed for the chosen form/validation combo. react-hook-form talks to
+// zod/yup through @hookform/resolvers; formik reads yup schemas natively (its
+// `validationSchema`), so it needs no bridge.
+export function formPackages(config) {
+    const pkgs = [];
+    if (config.form === "formik") pkgs.push("formik");
+    else if (config.form === "react-hook-form") pkgs.push("react-hook-form");
+
+    if (config.validation === "zod") pkgs.push("zod");
+    else if (config.validation === "yup") pkgs.push("yup");
+
+    if (config.form === "react-hook-form" && pkgs.length > 1) pkgs.push("@hookform/resolvers");
+
+    return pkgs;
+}
+
+async function setupForms(projectPath, config) {
+    const pkgs = formPackages(config);
+    if (pkgs.length === 0) return;
+
+    console.log();
+    console.log(pc.cyan("◆") + ` Installing ${pkgs.join(", ")}...`);
+    console.log();
+
+    const installer = installerFor(config.packageManager, false);
+    await run(installer.cmd, [...installer.args, ...pkgs], { cwd: projectPath });
+
+    if (config.form === "formik" && config.validation === "zod") {
+        console.log(
+            pc.yellow("⚠") +
+                " Formik has no built-in Zod support — add an adapter (e.g. zod-formik-adapter) to use Zod schemas."
+        );
+    }
 }
 
 async function setupHusky(projectPath, config) {

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- **Form handling and schema validation are now part of the setup.** Two new
+  prompts (and flags `--form=<react-hook-form|formik|none>`,
+  `--validation=<zod|yup|none>`) install your form stack into the generated
+  project. React Hook Form additionally gets `@hookform/resolvers` when a
+  validation library is chosen, so the two are wired together out of the box;
+  Formik reads Yup schemas natively. Picking Formik with Zod prints a note that
+  an adapter is needed. `--yes` defaults to React Hook Form + Zod.
+
 ## [0.3.2] - 2026-12-22
 
 ### Added
@@ -103,7 +115,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wiring, optional MUI add-ons, optional state management (Redux Toolkit or
   Zustand), and Husky + lint-staged + Prettier setup.
 
-[Unreleased]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/NikunjSonigara/create-react-mui-kit/compare/v0.2.0...v0.3.0

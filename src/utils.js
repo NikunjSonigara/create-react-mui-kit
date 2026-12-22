@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 // Flags that take a value via the space form (e.g. `--state redux`). Every
 // other `--flag` is treated as a boolean so it never swallows the following
 // positional argument (e.g. `--pnpm my-app` keeps "my-app" as the project name).
-const VALUE_FLAGS = new Set(["state"]);
+const VALUE_FLAGS = new Set(["state", "form", "validation"]);
 
 export function parseArgs(argv) {
     const positional = [];
@@ -40,6 +40,12 @@ export function parseArgs(argv) {
 
     const state = ["redux", "zustand", "none"].includes(flags.state) ? flags.state : undefined;
 
+    // `rhf` is a common shorthand for react-hook-form.
+    const formFlag = flags.form === "rhf" ? "react-hook-form" : flags.form;
+    const form = ["formik", "react-hook-form", "none"].includes(formFlag) ? formFlag : undefined;
+
+    const validation = ["zod", "yup", "none"].includes(flags.validation) ? flags.validation : undefined;
+
     return {
         projectName: positional[0],
         yes: Boolean(flags.yes || flags.y),
@@ -49,6 +55,8 @@ export function parseArgs(argv) {
         packageManager: pm,
         husky: flags["no-husky"] ? false : undefined,
         state,
+        form,
+        validation,
     };
 }
 
