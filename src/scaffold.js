@@ -66,14 +66,18 @@ export async function scaffold(config) {
     }
 }
 
-function aliasPrefix(importAlias) {
-    const i = importAlias.indexOf("/*");
-    return i === -1 ? importAlias : importAlias.slice(0, i);
+// Turn a tsconfig-style import alias pattern (e.g. "@/*", "~/*") into the
+// prefix used in import statements ("@", "~"). Falls back to "@" if empty.
+export function aliasPrefixFor(importAlias) {
+    const prefix = String(importAlias || "@/*")
+        .replace(/\*$/, "")
+        .replace(/\/$/, "");
+    return prefix || "@";
 }
 
 function writeViteConfig(projectPath, config) {
     const ts = config.typescript;
-    const alias = aliasPrefix(config.importAlias);
+    const alias = aliasPrefixFor(config.importAlias);
     const configFile = path.join(projectPath, ts ? "vite.config.ts" : "vite.config.js");
 
     const contents = `import path from "path"
@@ -283,7 +287,7 @@ export default App;
 }
 
 function stateDemoSnippet(config) {
-    const alias = aliasPrefix(config.importAlias);
+    const alias = aliasPrefixFor(config.importAlias);
 
     if (config.state === "redux") {
         return {
@@ -328,7 +332,7 @@ import { decrement, increment } from "${alias}/store/counterSlice";
 
 function writeMain(projectPath, config) {
     const ts = config.typescript;
-    const alias = aliasPrefix(config.importAlias);
+    const alias = aliasPrefixFor(config.importAlias);
     const srcDir = path.join(projectPath, "src");
     const mainPath = path.join(srcDir, ts ? "main.tsx" : "main.jsx");
 
