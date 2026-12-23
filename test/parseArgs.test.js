@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs, isValidProjectName } from "../src/utils.js";
-import { aliasPrefixFor, writePnpmBuildConfig, readTemplate } from "../src/scaffold.js";
+import { aliasPrefixFor, writePnpmBuildConfig, readTemplate, initialCommitMessage } from "../src/scaffold.js";
 import { isSupportedNode, MIN_NODE_MAJOR } from "../src/index.js";
 
 test("positional project name is captured", () => {
@@ -169,4 +169,36 @@ test("husky config templates match the previous inline output", () => {
         preCommit.replace("__HOOK_CMD__", "npx lint-staged"),
         `#!/usr/bin/env sh\n. "$(dirname -- "$0")/_/husky.sh"\n\nnpx lint-staged\n`
     );
+});
+
+test("initialCommitMessage summarizes the chosen config and carries the co-author trailer", () => {
+    const msg = initialCommitMessage({
+        typescript: true,
+        state: "redux",
+        husky: true,
+        addons: ["@mui/icons-material", "@fontsource/roboto"],
+    });
+    assert.match(msg, /^setup the project with the create-react-mui-kit\n/);
+    assert.match(msg, /- Vite \+ React \(TypeScript\)/);
+    assert.match(msg, /- MUI \(Material UI\) \+ Emotion with a starter theme/);
+    assert.match(msg, /- Redux Toolkit state management/);
+    assert.match(msg, /- Husky \+ lint-staged \+ Prettier pre-commit hooks/);
+    assert.match(msg, /- MUI add-ons: @mui\/icons-material, @fontsource\/roboto/);
+    // Trailer must be the last block, preceded by a blank line, so git parses it.
+    assert.match(msg, /\n\nCo-authored-by: Nikunj Sonigara <nikunjsonigara987@gmail.com>$/);
+});
+
+test("initialCommitMessage omits optional lines for a minimal config", () => {
+    const msg = initialCommitMessage({ typescript: false, state: "none", husky: false, addons: [] });
+    assert.match(msg, /- Vite \+ React \(JavaScript\)/);
+    assert.doesNotMatch(msg, /state management/);
+    assert.doesNotMatch(msg, /pre-commit hooks/);
+    assert.doesNotMatch(msg, /add-ons:/);
+    assert.match(msg, /\n\nCo-authored-by: Nikunj Sonigara <nikunjsonigara987@gmail.com>$/);
+});
+
+test("initialCommitMessage handles zustand and a missing addons array", () => {
+    const msg = initialCommitMessage({ typescript: true, state: "zustand", husky: false });
+    assert.match(msg, /- Zustand state management/);
+    assert.doesNotMatch(msg, /add-ons:/);
 });
