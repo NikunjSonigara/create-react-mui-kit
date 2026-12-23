@@ -1,6 +1,6 @@
 {
     "name": "create-react-mui-kit",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "description": "Create a React (Vite) app with MUI (Material UI), Emotion, Redux Toolkit, and Husky pre-integrated — zero config.",
     "keywords": [
         "react",
