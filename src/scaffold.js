@@ -1,7 +1,16 @@
 import path from "node:path";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import pc from "picocolors";
 import { run } from "./utils.js";
+
+const TEMPLATES_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "templates");
+
+// Read a template file shipped with the package. Templates are real, lintable
+// source files; callers apply any substitutions (e.g. the pre-commit hook cmd).
+export function readTemplate(...segments) {
+    return fs.readFileSync(path.join(TEMPLATES_DIR, ...segments), "utf8");
+}
 
 export async function scaffold(config) {
     const cwd = process.cwd();
@@ -198,51 +207,9 @@ function parseJsonc(s) {
 }
 
 function writeTheme(projectPath, config) {
-    const ts = config.typescript;
     const themeDir = path.join(projectPath, "src", "theme");
     fs.mkdirSync(themeDir, { recursive: true });
-
-    const contents = ts
-        ? `import { createTheme } from "@mui/material/styles";
-
-const theme = createTheme({
-  palette: {
-    mode: "light",
-    primary: {
-      main: "#1976d2",
-    },
-    secondary: {
-      main: "#9c27b0",
-    },
-  },
-  shape: {
-    borderRadius: 8,
-  },
-});
-
-export default theme;
-`
-        : `import { createTheme } from "@mui/material/styles";
-
-const theme = createTheme({
-  palette: {
-    mode: "light",
-    primary: {
-      main: "#1976d2",
-    },
-    secondary: {
-      main: "#9c27b0",
-    },
-  },
-  shape: {
-    borderRadius: 8,
-  },
-});
-
-export default theme;
-`;
-
-    fs.writeFileSync(path.join(themeDir, ts ? "index.ts" : "index.js"), contents);
+    fs.writeFileSync(path.join(themeDir, config.typescript ? "index.ts" : "index.js"), readTemplate("mui", "theme.js"));
 }
 
 function writeApp(projectPath, config) {
@@ -467,135 +434,9 @@ async function setupRedux(projectPath, config) {
     const ts = config.typescript;
     const storeExt = ts ? "ts" : "js";
 
-    const storeIndex = ts
-        ? `import { configureStore } from "@reduxjs/toolkit";
-import counterReducer from "./counterSlice";
-
-export const store = configureStore({
-  reducer: {
-    counter: counterReducer,
-  },
-});
-
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
-`
-        : `import { configureStore } from "@reduxjs/toolkit";
-import counterReducer from "./counterSlice";
-
-export const store = configureStore({
-  reducer: {
-    counter: counterReducer,
-  },
-});
-`;
-    fs.writeFileSync(path.join(storeDir, `index.${storeExt}`), storeIndex);
-
-    const counterSlice = ts
-        ? `import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import type { PayloadAction } from "@reduxjs/toolkit";
-
-interface CounterState {
-  value: number;
-  status: "idle" | "loading";
-}
-
-const initialState: CounterState = { value: 0, status: "idle" };
-
-export const incrementAsync = createAsyncThunk(
-  "counter/incrementAsync",
-  async (amount: number) => {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    return amount;
-  }
-);
-
-const counterSlice = createSlice({
-  name: "counter",
-  initialState,
-  reducers: {
-    increment: (state) => {
-      state.value += 1;
-    },
-    decrement: (state) => {
-      state.value -= 1;
-    },
-    incrementByAmount: (state, action: PayloadAction<number>) => {
-      state.value += action.payload;
-    },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(incrementAsync.pending, (state) => {
-        state.status = "loading";
-      })
-      .addCase(incrementAsync.fulfilled, (state, action) => {
-        state.status = "idle";
-        state.value += action.payload;
-      });
-  },
-});
-
-export const { increment, decrement, incrementByAmount } = counterSlice.actions;
-export default counterSlice.reducer;
-`
-        : `import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-
-const initialState = { value: 0, status: "idle" };
-
-export const incrementAsync = createAsyncThunk(
-  "counter/incrementAsync",
-  async (amount) => {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    return amount;
-  }
-);
-
-const counterSlice = createSlice({
-  name: "counter",
-  initialState,
-  reducers: {
-    increment: (state) => {
-      state.value += 1;
-    },
-    decrement: (state) => {
-      state.value -= 1;
-    },
-    incrementByAmount: (state, action) => {
-      state.value += action.payload;
-    },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(incrementAsync.pending, (state) => {
-        state.status = "loading";
-      })
-      .addCase(incrementAsync.fulfilled, (state, action) => {
-        state.status = "idle";
-        state.value += action.payload;
-      });
-  },
-});
-
-export const { increment, decrement, incrementByAmount } = counterSlice.actions;
-export default counterSlice.reducer;
-`;
-    fs.writeFileSync(path.join(storeDir, `counterSlice.${storeExt}`), counterSlice);
-
-    const hooks = ts
-        ? `import { useDispatch, useSelector } from "react-redux";
-import type { TypedUseSelectorHook } from "react-redux";
-import type { RootState, AppDispatch } from "./index";
-
-export const useAppDispatch: () => AppDispatch = useDispatch;
-export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
-`
-        : `import { useDispatch, useSelector } from "react-redux";
-
-export const useAppDispatch = useDispatch;
-export const useAppSelector = useSelector;
-`;
-    fs.writeFileSync(path.join(storeDir, `hooks.${storeExt}`), hooks);
+    fs.writeFileSync(path.join(storeDir, `index.${storeExt}`), readTemplate("redux", `index.${storeExt}`));
+    fs.writeFileSync(path.join(storeDir, `counterSlice.${storeExt}`), readTemplate("redux", `counterSlice.${storeExt}`));
+    fs.writeFileSync(path.join(storeDir, `hooks.${storeExt}`), readTemplate("redux", `hooks.${storeExt}`));
 }
 
 async function setupZustand(projectPath, config) {
@@ -611,33 +452,7 @@ async function setupZustand(projectPath, config) {
 
     const ts = config.typescript;
     const ext = ts ? "ts" : "js";
-    const contents = ts
-        ? `import { create } from "zustand";
-
-interface CounterState {
-  count: number;
-  increment: () => void;
-  decrement: () => void;
-  reset: () => void;
-}
-
-export const useCounterStore = create<CounterState>((set) => ({
-  count: 0,
-  increment: () => set((s) => ({ count: s.count + 1 })),
-  decrement: () => set((s) => ({ count: s.count - 1 })),
-  reset: () => set({ count: 0 }),
-}));
-`
-        : `import { create } from "zustand";
-
-export const useCounterStore = create((set) => ({
-  count: 0,
-  increment: () => set((s) => ({ count: s.count + 1 })),
-  decrement: () => set((s) => ({ count: s.count - 1 })),
-  reset: () => set({ count: 0 }),
-}));
-`;
-    fs.writeFileSync(path.join(storeDir, `useCounterStore.${ext}`), contents);
+    fs.writeFileSync(path.join(storeDir, `useCounterStore.${ext}`), readTemplate("zustand", `useCounterStore.${ext}`));
 }
 
 async function setupHusky(projectPath, config) {
@@ -683,13 +498,8 @@ async function setupHusky(projectPath, config) {
     const hookCmd = config.typescript
         ? "npx tsc --noEmit && npx lint-staged"
         : "npx lint-staged";
-    const preCommit = `#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-${hookCmd}
-`;
     const preCommitPath = path.join(huskyDir, "pre-commit");
-    fs.writeFileSync(preCommitPath, preCommit);
+    fs.writeFileSync(preCommitPath, readTemplate("husky", "pre-commit").replace("__HOOK_CMD__", hookCmd));
     fs.chmodSync(preCommitPath, 0o755);
 
     const jsGlob = config.typescript ? "*.{js,jsx,ts,tsx}" : "*.{js,jsx}";
@@ -702,29 +512,8 @@ ${hookCmd}
         JSON.stringify(lintStagedConfig, null, 2) + "\n"
     );
 
-    const prettierrc = {
-        semi: true,
-        singleQuote: false,
-        tabWidth: 2,
-        trailingComma: "es5",
-        printWidth: 100,
-        arrowParens: "always",
-        endOfLine: "lf",
-    };
-    fs.writeFileSync(path.join(projectPath, ".prettierrc"), JSON.stringify(prettierrc, null, 2) + "\n");
-
-    const prettierIgnore = [
-        "node_modules",
-        "dist",
-        "build",
-        "coverage",
-        "package-lock.json",
-        "pnpm-lock.yaml",
-        "yarn.lock",
-        "bun.lockb",
-        "",
-    ].join("\n");
-    fs.writeFileSync(path.join(projectPath, ".prettierignore"), prettierIgnore);
+    fs.writeFileSync(path.join(projectPath, ".prettierrc"), readTemplate("husky", "prettierrc.json"));
+    fs.writeFileSync(path.join(projectPath, ".prettierignore"), readTemplate("husky", "prettierignore"));
 }
 
 function baseInstallFor(pm) {
