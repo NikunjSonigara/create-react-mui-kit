@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs, isValidProjectName } from "../src/utils.js";
-import { aliasPrefixFor, writePnpmBuildConfig, readTemplate, initialCommitMessage } from "../src/scaffold.js";
+import { aliasPrefixFor, writePnpmBuildConfig, readTemplate, initialCommitMessage, formPackages } from "../src/scaffold.js";
 import { isSupportedNode, MIN_NODE_MAJOR } from "../src/index.js";
 
 test("positional project name is captured", () => {
@@ -201,4 +201,29 @@ test("initialCommitMessage handles zustand and a missing addons array", () => {
     const msg = initialCommitMessage({ typescript: true, state: "zustand", husky: false });
     assert.match(msg, /- Zustand state management/);
     assert.doesNotMatch(msg, /add-ons:/);
+});
+
+test("--form and --validation are parsed, with rhf as an alias", () => {
+    assert.equal(parseArgs(["--form=formik"]).form, "formik");
+    assert.equal(parseArgs(["--form", "rhf"]).form, "react-hook-form");
+    assert.equal(parseArgs(["--validation=yup"]).validation, "yup");
+    // Unknown values fall through to the prompt/default.
+    assert.equal(parseArgs(["--form=final-form"]).form, undefined);
+    assert.equal(parseArgs(["--validation=joi"]).validation, undefined);
+    assert.equal(parseArgs([]).form, undefined);
+    // The value form must not swallow the project name.
+    assert.equal(parseArgs(["--form", "formik", "my-app"]).projectName, "my-app");
+});
+
+test("formPackages picks the right deps per combo", () => {
+    assert.deepEqual(formPackages({ form: "react-hook-form", validation: "zod" }), [
+        "react-hook-form",
+        "zod",
+        "@hookform/resolvers",
+    ]);
+    assert.deepEqual(formPackages({ form: "formik", validation: "yup" }), ["formik", "yup"]);
+    // No resolver bridge when either half is missing.
+    assert.deepEqual(formPackages({ form: "react-hook-form", validation: "none" }), ["react-hook-form"]);
+    assert.deepEqual(formPackages({ form: "none", validation: "zod" }), ["zod"]);
+    assert.deepEqual(formPackages({ form: "none", validation: "none" }), []);
 });

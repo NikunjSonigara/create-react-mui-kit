@@ -42,6 +42,8 @@ export async function promptConfig(args) {
             packageManager: args.packageManager || "npm",
             husky: args.husky ?? true,
             state: args.state || "redux",
+            form: args.form || "react-hook-form",
+            validation: args.validation || "zod",
             addons: ["@mui/icons-material", "@fontsource/roboto"],
         };
     }
@@ -116,6 +118,34 @@ export async function promptConfig(args) {
         });
     }
 
+    if (!args.form) {
+        questions.push({
+            type: "select",
+            name: "form",
+            message: "Form handling:",
+            choices: [
+                { title: "React Hook Form", value: "react-hook-form" },
+                { title: "Formik", value: "formik" },
+                { title: "None", value: "none" },
+            ],
+            initial: 0,
+        });
+    }
+
+    if (!args.validation) {
+        questions.push({
+            type: "select",
+            name: "validation",
+            message: "Schema validation:",
+            choices: [
+                { title: "Zod", value: "zod" },
+                { title: "Yup", value: "yup" },
+                { title: "None", value: "none" },
+            ],
+            initial: 0,
+        });
+    }
+
     questions.push({
         type: "multiselect",
         name: "addons",
@@ -134,6 +164,8 @@ export async function promptConfig(args) {
         packageManager: args.packageManager || answers.packageManager,
         husky: args.husky ?? answers.husky ?? true,
         state: args.state || answers.state || "redux",
+        form: args.form || answers.form || "none",
+        validation: args.validation || answers.validation || "none",
         addons: answers.addons || [],
     };
 }
